@@ -20,36 +20,36 @@ LLM: the reply is a dry-run and the agent is a stub you swap for your model.
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/mailkite/demo-brevo-ai-agent)
 
 StackBlitz runs the whole thing in your browser tab (WebContainers — real Node, no
-account needed): open it, then in the terminal run `node server.mjs`, and in a second
-terminal `node fire-sample-event.mjs`.
+account needed): open it and it boots the server, self-fires a correctly signed sample
+event, and prints the round trip — zero setup, no domain.
 
-## Run it locally
+## Run it locally — one command
 
 ```sh
 git clone https://github.com/mailkite/demo-brevo-ai-agent
 cd demo-brevo-ai-agent
-npm install                     # mailkite + express
-node server.mjs                 # terminal 1 → listening on :3000
-node fire-sample-event.mjs      # terminal 2 → fires a signed email.received event
+npm install     # mailkite + express
+npm start       # boots the server, self-fires a signed email.received event, stays up
 ```
 
-Terminal 2 prints:
-
-```
-POST http://localhost:3000/hooks/agent → 200 OK
-```
-
-And terminal 1 shows the agent receive the task, read the trust verdict straight off
-`event.auth`, and dry-run the reply:
+`npm start` prints the whole loop — the agent receives the task, reads the trust verdict
+straight off `event.auth`, dry-runs the reply, and the server stays up for more:
 
 ```
 listening on http://localhost:3000/hooks/agent
+
 runAgent: task="Looks good — approved!" from=ada@example.com trusted=true
 [dry-run] would reply { from: 'agent@yourco.dev', to: 'ada@example.com', subject: 'Re: invoice #1042' }
+
+— self-fired one signed email.received event → 200 OK
+  server's still up: POST your own events to :3000/hooks/agent, or point real email here.
 ```
 
-Set a real `MAILKITE_API_KEY` and the same code sends the reply for real instead of
-dry-running it. Tamper with the body or the secret and the server answers `401`.
+A webhook needs a public URL in production; `npm start` sidesteps that by POSTing to its
+own localhost, so the full loop runs anywhere. Want the halves separately? `npm run serve`
+runs just the server, and `npm run fire-sample-event` fires the event from another
+terminal. Set a real `MAILKITE_API_KEY` and the same code sends the reply for real instead
+of dry-running it. Tamper with the body or the secret and the server answers `401`.
 
 ## The Brevo contrast, in code (and in a test)
 
